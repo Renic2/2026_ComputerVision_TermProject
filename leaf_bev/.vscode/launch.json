@@ -1,0 +1,76 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "① 데모 실행 (사진 선택 창)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/app.py",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "② 데모 실행 (합성 샘플, 모델 없이)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/app.py",
+      "args": [
+        "--image",
+        "samples/synth/synth_007.jpg",
+        "--weights",
+        "none"
+      ],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "③ 평가: 합성 데이터 (YOLO 흉내 마스크)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/evaluate.py",
+      "args": [
+        "--images",
+        "samples/synth_noisy",
+        "--gt",
+        "samples/synth_noisy/gt.csv",
+        "--masks",
+        "samples/synth_noisy/masks",
+        "--out",
+        "results/eval_noisy.csv"
+      ],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "④ 평가: 실제 사진 + YOLO (data/test/gt.csv 필요)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/evaluate.py",
+      "args": [
+        "--images",
+        "data/test",
+        "--gt",
+        "data/test/gt.csv",
+        "--weights",
+        "weights/best.pt"
+      ],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "⑤ 검출 비교: YOLO 단독 vs +연석 (Roboflow export 필요)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/evaluate_detection.py",
+      "args": [
+        "--data",
+        "datasets/drain-leaf-seg",
+        "--split",
+        "test",
+        "--vis"
+      ],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    }
+  ]
+}

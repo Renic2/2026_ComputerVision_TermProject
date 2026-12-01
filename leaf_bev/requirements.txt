@@ -1,0 +1,5 @@
+opencv-python>=4.8
+numpy>=1.24
+pillow>=10.0        # 결과 화면 한글 출력
+ultralytics>=8.1    # YOLO-seg 추론 (best.pt)
+pyyaml>=6.0         # data.yaml 읽기 (evaluate_detection.py, tools/make_gt_from_labels.py)
