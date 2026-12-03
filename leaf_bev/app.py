@@ -35,7 +35,7 @@ def parse_args():
     ap.add_argument("--image", help="입력 이미지 (생략하면 파일 선택 창)")
     ap.add_argument("--weights", default=os.path.join(ROOT, "weights", "best.pt"), help="YOLO-seg 가중치")
     ap.add_argument("--conf", type=float, default=0.25)
-    ap.add_argument("--imgsz", type=int, default=640, help="학습 때 쓴 입력 크기 (Roboflow 기본 640)")
+    ap.add_argument("--imgsz", type=int, default=None, help="입력 크기 (생략하면 모델에 저장된 학습 크기)")
     ap.add_argument("--refine", default="yolo", choices=REFINE_MODES)
     ap.add_argument("--grid", default="4x8", help="칸 나누기 ROWSxCOLS")
     ap.add_argument("--aspect", type=float, default=None, help="격자 실제 가로/세로 비 (예: 500x400mm → 1.25)")

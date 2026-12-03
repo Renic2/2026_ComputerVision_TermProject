@@ -23,10 +23,15 @@ class Detection:
 class YoloSegDetector:
     """Ultralytics YOLO-seg 추론. 클래스 이름은 'drain', 'leaf' (대소문자 무관)."""
 
-    def __init__(self, weights: str, conf: float = 0.25, imgsz: int = 640,
+    def __init__(self, weights: str, conf: float = 0.25, imgsz: Optional[int] = None,
                  drain_name: str = "drain", leaf_name: str = "leaf"):
         from ultralytics import YOLO   # 설치 안 돼 있으면 ImportError → app.py에서 HSV 모드로 전환
         self.model = YOLO(weights)
+        # 입력 크기: YOLO는 학습 때와 같은 크기로 넣어야 마스크가 가장 정확하다.
+        # 지정하지 않으면 가중치 파일(.pt)에 저장된 학습 설정(train_args.imgsz)을 그대로 쓴다.
+        if imgsz is None:
+            args = (getattr(self.model, "ckpt", None) or {}).get("train_args", {})
+            imgsz = int(args.get("imgsz") or 640)
         self.conf, self.imgsz = conf, imgsz
         names = {i: n.lower() for i, n in self.model.names.items()}
         self.drain_ids = [i for i, n in names.items() if n == drain_name.lower()]

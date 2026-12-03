@@ -80,7 +80,7 @@ def main():
     ap.add_argument("--negatives", help="배수구 없는 헷갈리는 사진 폴더 (선택)")
     ap.add_argument("--weights", default="weights/best.pt")
     ap.add_argument("--conf", type=float, default=0.25)
-    ap.add_argument("--imgsz", type=int, default=640)
+    ap.add_argument("--imgsz", type=int, default=None, help="생략하면 모델에 저장된 학습 크기")
     ap.add_argument("--iou", type=float, default=0.5)
     ap.add_argument("--vis", action="store_true", help="연석 제약이 결과를 바꾼 사진을 results/det_vis/에 저장")
     ap.add_argument("--out", default="results/eval_detection.csv")

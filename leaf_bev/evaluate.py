@@ -33,7 +33,7 @@ def main():
     ap.add_argument("--gt", required=True)
     ap.add_argument("--weights", default="weights/best.pt")
     ap.add_argument("--conf", type=float, default=0.25)
-    ap.add_argument("--imgsz", type=int, default=640)
+    ap.add_argument("--imgsz", type=int, default=None, help="생략하면 모델에 저장된 학습 크기")
     ap.add_argument("--masks", help="<이름>_drain.png, <이름>_leaf.png 마스크 폴더 (YOLO 대신 사용)")
     ap.add_argument("--aspect", type=float, default=None)
     ap.add_argument("--out", default="results/eval.csv")
