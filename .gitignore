@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# 비밀 정보 (네이버 Client ID 등은 .env로만 읽는다)
+.env
+.env.*
+!.env.example
+
+# 데이터셋·원본 사진 (CLAUDE.md: data/ 는 커밋하지 않음)
+/data/
+
+# 서버 저장소 (업로드 크롭 이미지)
+/server/storage/
+
+# 실행 결과물
+results/
+runs/
+datasets/
+
+# Claude Code 로컬 파일
+.claude/worktrees/
+.claude/settings.local.json
+
+# OS / 에디터
+.DS_Store
+Thumbs.db

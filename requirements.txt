@@ -1,0 +1,8 @@
+opencv-python>=4.8
+numpy>=1.24
+pillow>=10.0
+ultralytics>=8.1
+pyyaml>=6.0
+fastapi>=0.110
+uvicorn>=0.29
+python-multipart>=0.0.9   # FastAPI가 multipart 업로드(Form, UploadFile)를 받을 때 필요

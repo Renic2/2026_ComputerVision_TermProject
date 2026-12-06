@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>빗물받이 지도</title>
+<link rel="stylesheet" href="/static/style.css?v=5">
+<!--NAVER_MAPS_SCRIPT-->
+</head>
+<body>
+<header class="top">
+  <h1>빗물받이 지도</h1>
+  <button id="listOpen" class="list-btn" type="button">☰ 등록된 빗물받이 <span id="count" class="count"></span></button>
+</header>
+
+<main>
+  <div class="map-wrap">
+    <div id="map"></div>
+    <div id="noMap" class="map-empty" hidden></div>
+    <div class="legend">
+      <span><i class="dot g-Open"></i>열림</span>
+      <span><i class="dot g-Semi-Closed"></i>반쯤 막힘</span>
+      <span><i class="dot g-Closed"></i>막힘</span>
+      <span><i class="dot g-Unknown"></i>판정 불가</span>
+    </div>
+  </div>
+
+  <div id="queue" class="notice" hidden>
+    전송 대기 중인 사진 <b id="queueCount">0</b>장
+    <button id="retry" class="link" type="button">지금 보내기</button>
+  </div>
+
+  <button id="register" class="btn primary big" type="button">＋ 사진 등록</button>
+</main>
+
+<!-- 등록된 빗물받이 목록 (우상단 버튼으로 여는 패널) -->
+<div id="listPanel" class="overlay side" hidden>
+  <aside class="panel" role="dialog" aria-modal="true" aria-labelledby="listTitle">
+    <div class="sheet-head">
+      <h2 id="listTitle">등록된 빗물받이</h2>
+      <button id="listClose" class="close" type="button" aria-label="닫기">✕</button>
+    </div>
+    <p id="emptyList" class="hint" hidden>아직 등록된 빗물받이가 없어요. ‘사진 등록’으로 시작해 보세요.</p>
+    <ul id="rows" class="list"></ul>
+  </aside>
+</div>
+
+<!-- 사진 등록 팝업 -->
+<div id="sheet" class="overlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head">
+      <h2 id="sheetTitle">사진 등록</h2>
+      <button id="sheetClose" class="close" type="button" aria-label="닫기">✕</button>
+    </div>
+
+    <!-- 1단계: 방법 고르기 -->
+    <div id="stepChoose">
+      <div class="choices">
+        <label class="choice" for="fileExif">
+          <span class="choice-icon c-blue">🖼️</span>
+          <span class="choice-text"><b>사진 업로드</b><small>이미 찍은 사진의 EXIF 위치를 읽어요</small></span>
+        </label>
+        <button id="shoot" class="choice" type="button">
+          <span class="choice-icon c-pink">📷</span>
+          <span class="choice-text"><b>사진 촬영</b><small>찍는 동안 GPS를 3~5회 측정해 보정해요</small></span>
+        </button>
+      </div>
+      <p class="hint small">폰에서 지난 사진을 올리면 위치가 지워질 수 있어요(안드로이드·아이폰 개인정보 보호).
+        지난 사진은 PC에서 올리고, 현장에서는 <b>사진 촬영</b>을 쓰세요.</p>
+      <p id="insecure" class="notice" hidden>HTTPS가 아니라서 위치를 읽을 수 없어 <b>사진 촬영</b>은 쓸 수 없어요.
+        tailscale serve로 연 https://…ts.net 주소로 접속해 주세요.</p>
+      <input id="fileExif" type="file" accept="image/jpeg,image/png,image/*">
+    </div>
+
+    <!-- 2단계: 진행·결과 -->
+    <div id="stepResult" hidden>
+      <ol id="samples" class="samples"></ol>
+      <div id="fix" class="fix"></div>
+      <label id="nativeLabel" class="btn soft" for="fileLive" hidden>기본 카메라 앱으로 찍기</label>
+      <input id="fileLive" type="file" accept="image/*" capture="environment">
+      <button id="resend" class="btn soft" type="button" hidden>위치 다시 측정해서 보내기</button>
+      <div id="result"></div>
+      <div class="sheet-actions">
+        <button id="again" class="btn soft" type="button">다른 사진 등록</button>
+        <button id="done" class="btn primary" type="button">지도에서 보기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 페이지 안 카메라 -->
+<div id="camera" class="camera" hidden>
+  <video id="video" playsinline muted autoplay></video>
+  <div class="cam-bar">
+    <div id="camGps" class="cam-gps">GPS 측정 시작…</div>
+    <div class="cam-buttons">
+      <button id="camCancel" class="cam-cancel" type="button">취소</button>
+      <button id="camShutter" class="cam-shutter" type="button" aria-label="촬영"></button>
+      <span></span>
+    </div>
+  </div>
+</div>
+
+<script src="/app/map.js?v=5"></script>
+<script src="/app/app.js?v=5"></script>
+</body>
+</html>
