@@ -10,7 +10,7 @@
   // ---- GPS 보정 설정
   const GPS_MAX_SAMPLES = 5;          // 보정에 쓰는 최대 측정 수 (셔터 시각에 가까운 것부터)
   const GPS_MIN_SAMPLES = 3;          // 최소 측정 수
-  const GPS_POST_DEADLINE_MS = 10000; // 셔터 후 측정이 모자라면 이만큼 더 기다림
+  const GPS_POST_DEADLINE_MS = 10000; // 셔터 후 측정이 최소 수보다 모자라면 최대 이만큼 더 기다림
   const GPS_INTERVAL_MS = 1000;       // 측정 간격
   const OUTLIER_FACTOR = 2;           // 중앙값에서 (중앙 정확도 × 이 값)보다 먼 측정은 버림
 
@@ -93,19 +93,23 @@
       .slice(0, GPS_MAX_SAMPLES).map((s) => ({ ...s }));
   }
 
-  // 셔터 후: 측정이 GPS_MAX_SAMPLES개 모이거나 제한 시간이 될 때까지 기다린 뒤 측정을 고른다
+  // 셔터 후: 측정이 이미 GPS_MIN_SAMPLES개 이상이면 바로, 모자라면 그만큼 모이거나 제한 시간이 될 때까지
+  // 기다린 뒤 셔터 시각에 가까운 측정을 최대 GPS_MAX_SAMPLES개 고른다
   function finishGps(shotTime) {
     return new Promise((resolve) => {
+      let finished = false;
       const deadline = setTimeout(done, GPS_POST_DEADLINE_MS);
       function done() {
+        if (finished) return;
+        finished = true;
         clearTimeout(deadline);
         const picked = pickSamples(shotTime);
         stopGps();
         resolve(picked);
       }
       gps.onSample = () => {
-        $("fix").textContent = `촬영 위치 보정 중… ${Math.min(gps.samples.length, GPS_MAX_SAMPLES)}/${GPS_MAX_SAMPLES}`;
-        if (gps.samples.length >= GPS_MAX_SAMPLES || denied()) done();
+        $("fix").textContent = `촬영 위치 보정 중… ${Math.min(gps.samples.length, GPS_MIN_SAMPLES)}/${GPS_MIN_SAMPLES}`;
+        if (gps.samples.length >= GPS_MIN_SAMPLES || denied()) done();
       };
       gps.onSample();
     });
