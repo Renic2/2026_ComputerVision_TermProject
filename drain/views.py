@@ -13,9 +13,11 @@ from . import detect  # noqa: F401  (leaf_bev 경로 등록)
 from src.opening import Config, analyze  # noqa: E402  (leaf_bev/src)
 from src.visualize import _overlay  # noqa: E402
 
-LONG_SIDE = 640          # 저장 이미지 긴 변
+# 정보창 표시 폭이 최대 320px이라 480px이면 고해상도 폰에서도 충분하다.
+# 640px·품질 85 → 480px·품질 75 로 파일 크기 약 1/2 (테스트 사진 평균 110KB → 49KB)
+LONG_SIDE = 480          # 저장 이미지 긴 변
 PAD = 0.25               # 자르기 여백 (배수구 bbox 대비)
-JPEG_QUALITY = 85
+JPEG_QUALITY = 75
 LEAF_BGR = (0, 140, 255)     # visualize.py 와 같은 낙엽 색 (주황)
 
 
@@ -30,8 +32,8 @@ def crop_box(mask: np.ndarray, shape, pad: float = PAD):
     return max(0, y0 - py), min(h, y1 + py + 1), max(0, x0 - px), min(w, x1 + px + 1)
 
 
-def to_jpeg(img: np.ndarray, long_side: int = LONG_SIDE) -> bytes | None:
-    s = min(1.0, long_side / max(img.shape[:2]))
+def to_jpeg(img: np.ndarray, long_side: int | None = None) -> bytes | None:
+    s = min(1.0, (long_side or LONG_SIDE) / max(img.shape[:2]))
     if s < 1:
         size = (max(1, int(img.shape[1] * s)), max(1, int(img.shape[0] * s)))
         img = cv2.resize(img, size, interpolation=cv2.INTER_AREA)

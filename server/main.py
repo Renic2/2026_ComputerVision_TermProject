@@ -75,9 +75,14 @@ limiter = RateLimiter(UPLOAD_PER_MINUTE, UPLOAD_PER_DAY, UPLOAD_GLOBAL_PER_DAY)
 _infer_slot = threading.BoundedSemaphore(1)    # YOLO 추론은 한 번에 하나 (메모리 보호)
 
 
+CACHE_FOREVER = "public, max-age=31536000, immutable"
+
+
 @app.middleware("http")
 async def guard_and_headers(request, call_next):
-    """① 너무 큰 업로드는 본문을 받기 전에 거절  ② 보안 헤더  ③ 페이지는 캐시 금지."""
+    """① 너무 큰 업로드는 본문을 받기 전에 거절  ② 보안 헤더  ③ 캐시 정책
+    - ?v= 가 붙은 주소(이미지·스크립트·스타일)는 내용이 바뀌면 v도 바뀌므로 1년간 다시 받지 않는다
+    - 그 밖의 페이지·파일은 매번 서버에 확인 (바뀌지 않았으면 304로 본문 없이 응답)"""
     if request.url.path == "/upload":
         try:
             length = int(request.headers.get("content-length", "0"))
@@ -88,7 +93,10 @@ async def guard_and_headers(request, call_next):
     response = await call_next(request)
     for k, v in SECURITY_HEADERS.items():
         response.headers.setdefault(k, v)
-    if request.url.path == "/" or request.url.path.startswith(("/app", "/static")):
+    path = request.url.path
+    if path.startswith(("/app/", "/static/", "/thumb/")) and response.status_code == 200:
+        response.headers["Cache-Control"] = (CACHE_FOREVER if "v" in request.query_params else "no-cache")
+    elif path == "/" or path.startswith(("/app", "/static", "/thumb")):
         response.headers["Cache-Control"] = "no-cache"
     return response
 

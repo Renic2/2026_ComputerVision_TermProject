@@ -398,7 +398,7 @@
       add(head, "span", { className: "result-ratio", textContent: pct(b.observation.open_ratio) });
     }
     add(r, "p", { className: "hint", textContent: b.message || "" });
-    if (b.group && b.group.thumb) add(r, "img", { className: "thumb", src: `${b.group.thumb}?t=${Date.now()}`, alt: "빗물받이 크롭" });
+    if (b.group && b.group.thumb) add(r, "img", { className: "thumb", src: `${b.group.thumb}?v=${encodeURIComponent(b.group.updated_at)}`, alt: "빗물받이 크롭" });
     const dl = add(r, "dl", { className: "kv" });
     const row = (k, v) => { add(dl, "dt", { textContent: k }); add(dl, "dd", { textContent: v }); };
     if (b.observation) {

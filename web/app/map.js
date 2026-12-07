@@ -141,7 +141,7 @@
       const t = add(li, "div", { className: "list-text" });
       add(t, "b", { textContent: `#${g.id} ${GRADE_KO[g.grade] || g.grade}` });
       add(t, "small", { textContent: `개구율 ${pct(g.open_ratio)} · 관측 ${g.n_obs}회 · ${g.updated_at.slice(5, 16).replace("T", " ")}` });
-      if (g.thumb) add(li, "img", { src: g.thumb, alt: "", loading: "lazy" });
+      if (g.thumb) add(li, "img", { src: `${g.thumb}?v=${encodeURIComponent(g.updated_at)}`, alt: "", loading: "lazy" });
       li.onclick = () => focusGroup(g);
     }
   }
