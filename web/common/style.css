@@ -172,15 +172,16 @@ input[type=file] { display: none; }
 .fix { font-weight: 700; font-size: 14px; margin: 6px 0; }
 
 /* 지도 말풍선 */
-.iw { background: var(--card); color: var(--text); border-radius: 16px; padding: 12px; font-size: 13px; width: 220px; box-shadow: var(--shadow); }
+.iw { background: var(--card); color: var(--text); border-radius: 16px; padding: 12px; font-size: 13px;
+      width: min(320px, 78vw); box-shadow: var(--shadow); }
+.iw-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .iw-main { font-size: 18px; font-weight: 800; margin-top: 6px; }
 .iw-sub { color: var(--muted); }
 .iw img { width: 100%; border-radius: 10px; display: block; margin-top: 8px; }
-.iw-photo { position: relative; }
-.iw-switch { position: absolute; top: 14px; right: 6px; border: 0; border-radius: 999px; padding: 4px 10px;
-             font: inherit; font-size: 12px; font-weight: 700; color: #fff; background: rgba(40, 36, 60, 0.72);
-             cursor: pointer; }
-.iw-switch:hover { background: rgba(40, 36, 60, 0.88); }
+.iw-toggle { display: inline-flex; padding: 3px; border-radius: 999px; background: rgba(120, 110, 160, 0.16); flex-shrink: 0; }
+.iw-toggle button { border: 0; border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 12px; font-weight: 700;
+                    color: var(--muted); background: transparent; cursor: pointer; }
+.iw-toggle button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15); }
 .iw-note { color: var(--muted); font-size: 12px; margin-top: 4px; }
 
 /* 페이지 안 카메라 */

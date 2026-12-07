@@ -5,7 +5,7 @@
     tailscale serve --bg 8000        # → https://<컴퓨터이름>.<tailnet>.ts.net  (폰 위치 API는 HTTPS 필수)
 
 페이지:  /  지도 + 사진 등록 팝업(업로드·촬영)
-API:     POST /upload,  GET /results,  GET /thumb/{id}  (자른 사진),  GET /thumb/{id}/seg · /thumb/{id}/bev
+API:     POST /upload,  GET /results,  GET /thumb/{id}  (자른 사진),  GET /thumb/{id}/bev  (격자)
 """
 import html
 import io
@@ -179,7 +179,7 @@ def upload(request: Request, image: UploadFile = File(...), lat: str | None = Fo
         if obs is not None and obs["detected"]:
             i = obs["drain_id"]          # drain_id = det.drains 순번
             try:
-                images = views.make_views(img, det.drains[i], det.drain_confs[i], det.leaf_mask)
+                images = views.make_views(img, det.drains[i], det.leaf_mask)
             except Exception as e:       # 그림 실패가 등록 실패가 되지 않게
                 print(f"[views] 이미지 생성 실패: {e!r}")
                 images = {}
@@ -216,7 +216,7 @@ def thumb(gid: int):
 
 @app.get("/thumb/{gid}/{kind}")
 def thumb_view(gid: int, kind: str):
-    if kind not in ("seg", "bev"):
+    if kind != "bev":
         raise HTTPException(404, "없는 이미지 종류")
     return _thumb(gid, kind)
 

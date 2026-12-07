@@ -2,8 +2,7 @@
 
 원본 사진은 저장하지 않는다. 디스크에는 JSON과 빗물받이 주변 이미지만 남는다.
   thumbs/{관측id}.jpg      자른 사진
-  thumbs/{관측id}_seg.jpg  YOLO-Seg 결과 (같은 영역)
-  thumbs/{관측id}_bev.jpg  위에서 본 격자 (leaf_bev visualize 두 번째 패널)
+  thumbs/{관측id}_bev.jpg  위에서 본 격자 + 칸별 낙엽 덮임 (drain/views.py)
 """
 import json
 import os
@@ -15,7 +14,7 @@ from drain import config as C
 from drain import geo
 
 
-VIEW_KINDS = ("photo", "seg", "bev")      # 정보창 전환 순서
+VIEW_KINDS = ("photo", "bev")      # 정보창 토글 순서
 
 
 def _view_file(obs_id: int, kind: str) -> str:
@@ -88,7 +87,7 @@ class Store:
     # ------------------------------------------------------------ 추가
     def add_observation(self, obs: dict, images: dict[str, bytes] | None) -> tuple[dict, dict | None]:
         """obs: judge_observation 결과 + lat, lon, accuracy_m, gps_source, taken_at.
-        images: {'photo'|'seg'|'bev': JPEG} — photo가 있어야 정보창에 이미지가 뜬다.
+        images: {'photo'|'bev': JPEG} — photo가 있어야 정보창에 이미지가 뜬다.
         정확도가 나쁘면 held=True로 저장만 하고 그룹에 넣지 않는다. → (저장된 obs, 공개 그룹 or None)"""
         with self.lock:
             d = self.data

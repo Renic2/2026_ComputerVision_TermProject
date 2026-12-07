@@ -27,14 +27,12 @@ def decode(b):
 
 
 class TestViews(unittest.TestCase):
-    def test_make_views_all_three(self):
+    def test_make_views_both(self):
         img, drain, leaf = scene()
-        out = views.make_views(img, drain, 0.79, leaf)
-        self.assertEqual(set(out), {"photo", "seg", "bev"})
-        photo, seg = decode(out["photo"]), decode(out["seg"])
-        self.assertEqual(photo.shape, seg.shape)          # seg는 photo와 같은 영역
+        out = views.make_views(img, drain, leaf)
+        self.assertEqual(set(out), {"photo", "bev"})
+        photo = decode(out["photo"])
         self.assertLessEqual(max(photo.shape[:2]), views.LONG_SIDE)
-        self.assertFalse(np.array_equal(photo, seg))      # 마스크가 칠해져 있어야 함
         bev = decode(out["bev"])
         self.assertLessEqual(max(bev.shape[:2]), views.LONG_SIDE)
         self.assertGreater(bev.shape[1], bev.shape[0])    # 가로로 통일된 격자
@@ -42,11 +40,11 @@ class TestViews(unittest.TestCase):
     def test_empty_mask(self):
         img, _, leaf = scene()
         empty = np.zeros(img.shape[:2], np.uint8)
-        self.assertEqual(views.make_views(img, empty, 0.5, leaf), {})
+        self.assertEqual(views.make_views(img, empty, leaf), {})
 
     def test_no_leaf_mask(self):
         img, drain, _ = scene()
-        self.assertIn("seg", views.make_views(img, drain, 0.5, None))
+        self.assertIn("photo", views.make_views(img, drain, None))
 
 
 class TestStoreViews(unittest.TestCase):
@@ -58,18 +56,18 @@ class TestStoreViews(unittest.TestCase):
     def test_views_saved_and_listed(self):
         with tempfile.TemporaryDirectory() as d:
             st = Store(Path(d))
-            _, g = st.add_observation(self.obs(), {"photo": b"p", "seg": b"s", "bev": b"b", "evil": b"x"})
-            self.assertEqual(g["views"], {"photo": f"/thumb/{g['id']}", "seg": f"/thumb/{g['id']}/seg",
-                                          "bev": f"/thumb/{g['id']}/bev"})
+            _, g = st.add_observation(self.obs(), {"photo": b"p", "bev": b"b", "seg": b"s", "evil": b"x"})
+            self.assertEqual(g["views"], {"photo": f"/thumb/{g['id']}", "bev": f"/thumb/{g['id']}/bev"})
             self.assertEqual(g["thumb"], f"/thumb/{g['id']}")
-            self.assertEqual(st.thumb_path(g["id"], "seg").read_bytes(), b"s")
+            self.assertEqual(st.thumb_path(g["id"], "bev").read_bytes(), b"b")
+            self.assertIsNone(st.thumb_path(g["id"], "seg"))
             self.assertIsNone(st.thumb_path(g["id"], "evil"))
             self.assertFalse((Path(d) / "thumbs" / "1_evil.jpg").exists())
 
     def test_without_photo_nothing_saved(self):
         with tempfile.TemporaryDirectory() as d:
             st = Store(Path(d))
-            _, g = st.add_observation(self.obs(), {"seg": b"s"})
+            _, g = st.add_observation(self.obs(), {"bev": b"b"})
             self.assertEqual(g["views"], {})
             self.assertIsNone(g["thumb"])
 

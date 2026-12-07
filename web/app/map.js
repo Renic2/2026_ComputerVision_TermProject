@@ -31,43 +31,46 @@
   function infoContent(g) {
     const box = document.createElement("div");
     box.className = "iw";
-    add(box, "span", { className: `badge g-${g.grade}`, textContent: GRADE_KO[g.grade] || g.grade });
+    const head = add(box, "div", { className: "iw-head" });
+    add(head, "span", { className: `badge g-${g.grade}`, textContent: GRADE_KO[g.grade] || g.grade });
     add(box, "div", { className: "iw-main", textContent: `개구율 ${pct(g.open_ratio)}` });
     add(box, "div", { className: "iw-sub",
       textContent: `신뢰도 ${g.confidence === null ? "-" : g.confidence.toFixed(2)} · 관측 ${g.n_obs}회` });
     add(box, "div", { className: "iw-sub", textContent: g.updated_at.slice(0, 16).replace("T", " ") });
-    addViews(box, g);
+    addViews(box, head, g);
     return box;
   }
 
-  // 사진 우측 위 버튼: 사진 → YOLO-Seg → 위에서 본 격자 → 사진 …
+  // 정보창 위쪽 토글: [사진 | 격자]
   const VIEW_INFO = {
     photo: { name: "사진", alt: "빗물받이 사진", note: "" },
-    seg:   { name: "YOLO-Seg", alt: "YOLO-Seg 결과", note: "파랑 = 배수구, 주황 = 낙엽" },
-    bev:   { name: "격자", alt: "위에서 본 격자", note: "위에서 본 격자 · 빨간 칸 = 청소 필요" },
+    bev:   { name: "격자", alt: "위에서 본 격자", note: "위에서 본 격자 · 빨간 칸 = 낙엽에 덮여 청소 필요" },
   };
-  function addViews(box, g) {
+  function addViews(box, head, g) {
     const views = g.views || (g.thumb ? { photo: g.thumb } : {});
     const kinds = Object.keys(VIEW_INFO).filter((k) => views[k]);
     if (!kinds.length) return;
     const v = encodeURIComponent(g.updated_at);           // 새 관측으로 이미지가 바뀌면 새로 받기
-    const wrap = add(box, "div", { className: "iw-photo" });
-    const img = add(wrap, "img", { src: `${views[kinds[0]]}?v=${v}`, alt: VIEW_INFO[kinds[0]].alt });
+    const img = add(box, "img", { src: `${views[kinds[0]]}?v=${v}`, alt: VIEW_INFO[kinds[0]].alt });
     const note = add(box, "div", { className: "iw-note", hidden: true });
     if (kinds.length < 2) return;
-    let i = 0;
-    const next = () => VIEW_INFO[kinds[(i + 1) % kinds.length]].name;
-    const btn = add(wrap, "button", { type: "button", className: "iw-switch", textContent: `${next()} ▸` });
-    btn.addEventListener("click", (e) => {
-      e.stopPropagation();                                 // 지도 클릭으로 정보창이 닫히지 않게
-      i = (i + 1) % kinds.length;
-      const k = kinds[i];
+    const toggle = add(head, "div", { className: "iw-toggle", role: "group", ariaLabel: "이미지 선택" });
+    const btns = kinds.map((k) => {
+      const b = add(toggle, "button", { type: "button", textContent: VIEW_INFO[k].name });
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();                               // 지도 클릭으로 정보창이 닫히지 않게
+        show(k);
+      });
+      return b;
+    });
+    function show(k) {
       img.src = `${views[k]}?v=${v}`;
       img.alt = VIEW_INFO[k].alt;
       note.textContent = VIEW_INFO[k].note;
       note.hidden = !VIEW_INFO[k].note;
-      btn.textContent = `${next()} ▸`;
-    });
+      btns.forEach((b, i) => b.setAttribute("aria-pressed", String(kinds[i] === k)));
+    }
+    show(kinds[0]);
   }
 
   function ensureMap(groups) {
