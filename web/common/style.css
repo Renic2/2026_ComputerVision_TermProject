@@ -71,7 +71,7 @@ main { max-width: 760px; margin: 0 auto; padding: 12px 14px 32px; }
 .count:empty { display: none; }
 
 /* 지도 */
-.map-wrap { position: relative; border-radius: 20px; overflow: hidden; box-shadow: var(--shadow);
+.map-wrap { position: relative; isolation: isolate; border-radius: 20px; overflow: hidden; box-shadow: var(--shadow);
             background: var(--map-bg); }
 #map { width: 100%; height: 62vh; min-height: 320px; }
 .map-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
@@ -118,7 +118,7 @@ input[type=file] { display: none; }
 .list img { width: 52px; height: 52px; object-fit: cover; border-radius: 10px; flex: none; }
 
 /* 팝업 (아래에서 올라오는 시트, PC에서는 가운데 창) */
-.overlay { position: fixed; inset: 0; z-index: 50; background: var(--overlay);
+.overlay { position: fixed; inset: 0; z-index: 1000; background: var(--overlay);
            display: flex; align-items: flex-end; justify-content: center; animation: fade .15s ease-out; }
 .sheet { width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; background: var(--card);
          border-radius: 24px 24px 0 0; padding: 18px 18px calc(22px + env(safe-area-inset-bottom));
@@ -178,7 +178,7 @@ input[type=file] { display: none; }
 .iw img { width: 100%; border-radius: 10px; display: block; margin-top: 8px; }
 
 /* 페이지 안 카메라 */
-.camera { position: fixed; inset: 0; background: #000; z-index: 100; display: flex; flex-direction: column; }
+.camera { position: fixed; inset: 0; background: #000; z-index: 1100; display: flex; flex-direction: column; }
 .camera video { flex: 1; width: 100%; min-height: 0; object-fit: contain; background: #000; }
 .cam-bar { padding: 12px 16px calc(24px + env(safe-area-inset-bottom)); background: rgba(30, 28, 40, .9); color: #fff; }
 .cam-gps { font-size: 14px; text-align: center; margin-bottom: 12px; min-height: 20px; }

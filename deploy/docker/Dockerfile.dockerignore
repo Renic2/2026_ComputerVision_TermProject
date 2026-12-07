@@ -1,0 +1,17 @@
+# Dockerfile 옆에 두는 ignore 파일 (BuildKit이 deploy/docker/Dockerfile 과 짝지어 읽음)
+# 빌드 context(저장소 루트)에서 이미지에 보낼 필요 없는 것들 — 빌드 속도와 실수 방지용
+.git
+.claude
+**/__pycache__
+**/*.pyc
+.env
+.env.*
+data
+docs
+tests
+server/storage
+leaf_bev/data
+leaf_bev/samples
+runs
+results
+datasets

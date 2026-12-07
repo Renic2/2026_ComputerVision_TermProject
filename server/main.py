@@ -1,7 +1,7 @@
 """FastAPI 서버: 업로드 수신 → detect → postprocess → geo(묶기·판정) → results.json
 
 실행 (저장소 루트에서):
-    uvicorn server.main:app --host 127.0.0.1 --port 8000
+    uvicorn server.main:app --host 127.0.0.1 --port 8000     (또는 deploy/local, deploy/docker 참고)
     tailscale serve --bg 8000        # → https://<컴퓨터이름>.<tailnet>.ts.net  (폰 위치 API는 HTTPS 필수)
 
 페이지:  /  지도 + 사진 등록 팝업(업로드·촬영)
@@ -16,8 +16,8 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
 
@@ -25,6 +25,7 @@ from drain import geo
 from drain.detect import LEAF_BEV_DIR, YoloSegDetector
 from drain.postprocess import postprocess
 
+from .security import SECURITY_HEADERS, RateLimiter, client_ip
 from .storage import Store
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -54,14 +55,41 @@ def load_env(path: Path) -> dict:
 ENV = {**load_env(ROOT / ".env"), **os.environ}
 NAVER_CLIENT_ID = ENV.get("NAVER_CLIENT_ID", "")
 
-app = FastAPI(title="빗물받이 개구율")
+
+def _env_int(name: str, default: int) -> int:
+    try:
+        return int(ENV.get(name, default))
+    except ValueError:
+        return default
+
+
+# 공개 서비스용 제한 (임시값, .env로 조정. 0이면 그 제한은 끔)
+UPLOAD_PER_MINUTE = _env_int("UPLOAD_PER_MINUTE", 5)        # IP당 분당 업로드
+UPLOAD_PER_DAY = _env_int("UPLOAD_PER_DAY", 100)            # IP당 하루 업로드
+UPLOAD_GLOBAL_PER_DAY = _env_int("UPLOAD_GLOBAL_PER_DAY", 1000)  # 전체 하루 업로드
+INFER_WAIT_S = _env_int("INFER_WAIT_S", 60)                 # 추론 차례를 기다리는 최대 시간
+TRUST_PROXY = ENV.get("TRUST_PROXY", "1") != "0"            # 프록시(tailscale 등) 뒤에서 X-Forwarded-For 사용
+
+# 자동 API 문서(/docs, /redoc, /openapi.json)는 공개 서비스에 필요 없어서 끈다
+app = FastAPI(title="빗물받이 개구율", docs_url=None, redoc_url=None, openapi_url=None)
 store = Store(STORAGE)
+limiter = RateLimiter(UPLOAD_PER_MINUTE, UPLOAD_PER_DAY, UPLOAD_GLOBAL_PER_DAY)
+_infer_slot = threading.BoundedSemaphore(1)    # YOLO 추론은 한 번에 하나 (메모리 보호)
 
 
 @app.middleware("http")
-async def no_cache_pages(request, call_next):
-    """페이지·스크립트를 고쳤을 때 브라우저가 예전 파일을 캐시에서 쓰지 않게 (매번 서버에 확인)."""
+async def guard_and_headers(request, call_next):
+    """① 너무 큰 업로드는 본문을 받기 전에 거절  ② 보안 헤더  ③ 페이지는 캐시 금지."""
+    if request.url.path == "/upload":
+        try:
+            length = int(request.headers.get("content-length", "0"))
+        except ValueError:
+            length = 0
+        if length > MAX_UPLOAD_BYTES + 1024 * 1024:     # multipart 헤더 여유 1MB
+            return JSONResponse({"detail": "파일이 너무 커요 (최대 25MB)"}, status_code=413)
     response = await call_next(request)
+    for k, v in SECURITY_HEADERS.items():
+        response.headers.setdefault(k, v)
     if request.url.path == "/" or request.url.path.startswith(("/app", "/static")):
         response.headers["Cache-Control"] = "no-cache"
     return response
@@ -126,11 +154,14 @@ def _r(v, n=3):
 
 
 @app.post("/upload")
-def upload(image: UploadFile = File(...), lat: str | None = Form(None), lon: str | None = Form(None),
-           accuracy_m: str | None = Form(None), taken_at: str | None = Form(None),
+def upload(request: Request, image: UploadFile = File(...), lat: str | None = Form(None),
+           lon: str | None = Form(None), accuracy_m: str | None = Form(None), taken_at: str | None = Form(None),
            mode: str = Form("exif")):
     """multipart: image, lat, lon, accuracy_m, taken_at (+ mode: exif | live).
     lat/lon이 없으면 EXIF에서 읽는다. 원본은 메모리에서만 처리하고 디스크에 쓰지 않는다."""
+    refused = limiter.check(client_ip(request, TRUST_PROXY))
+    if refused:
+        raise HTTPException(429, refused)
     data = image.file.read(MAX_UPLOAD_BYTES + 1)
     if len(data) > MAX_UPLOAD_BYTES:
         raise HTTPException(413, "파일이 너무 커요 (최대 25MB)")
@@ -155,8 +186,13 @@ def upload(image: UploadFile = File(...), lat: str | None = Form(None), lon: str
 
     img = decode_image(data)
     del data
-    det = get_detector()(img)
-    results = postprocess(det)
+    if not _infer_slot.acquire(timeout=INFER_WAIT_S):
+        raise HTTPException(503, "지금 분석 요청이 많아요. 잠시 뒤 다시 보내 주세요.")
+    try:
+        det = get_detector()(img)
+        results = postprocess(det)
+    finally:
+        _infer_slot.release()
     leaf_present = det.leaf_mask is not None and bool(det.leaf_mask.any())
     obs = geo.judge_observation(results, leaf_present, store.has_group_near(lat_f, lon_f))
 

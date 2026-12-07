@@ -220,23 +220,38 @@ Box mAP50은 90.3% → 91.2%로 비슷하고, 개구율 계산에 중요한 마�
 
 ## ⚙️ 실행 방법
 
-### 환경 설정
+실행 방법은 두 가지다. 코드는 같고 실행 방식만 다르다.
+
+| 방식 | 폴더 | 용도 |
+|:---|:---|:---|
+| 프로그램으로 바로 실행 | [`deploy/local/`](deploy/local/README.md) | PC에서 개발·시연 |
+| Docker | [`deploy/docker/`](deploy/docker/README.md) | Jetson AGX Orin에서 24시간 운영, 인터넷 공개 |
+
+### 공통 준비
 ```bash
 git clone https://github.com/Renic2/2026_ComputerVision_TermProject.git
 cd 2026_ComputerVision_TermProject
-pip install -r requirements.txt
 cp .env.example .env      # NAVER_CLIENT_ID 입력 (네이버 지도, 없으면 목록만 표시)
 ```
 
-### 웹 서비스 실행
+### 프로그램으로 실행 (PC)
 ```bash
-uvicorn server.main:app --host 127.0.0.1 --port 8000
-tailscale serve --bg 8000   # 폰에서 접속할 때 (카메라·GPS는 HTTPS 필요)
+pip install -r requirements.txt
+powershell -ExecutionPolicy Bypass -File deploy\local\run.ps1   # Windows
+bash deploy/local/run.sh                                         # Linux · macOS
 ```
 
-- PC: `http://127.0.0.1:8000/`
-- 폰: `https://<컴퓨터이름>.<tailnet>.ts.net/`
-- 네이버 클라우드 콘솔의 Web 서비스 URL에 접속 주소를 등록해야 지도가 표시된다
+- 브라우저: `http://127.0.0.1:8000/`
+- 폰에서 쓰려면 `tailscale serve --bg 8000` (카메라·GPS는 HTTPS 필요)
+
+### Docker로 실행 (Jetson)
+```bash
+docker compose -f deploy/docker/docker-compose.yml up -d --build
+sudo tailscale funnel --bg 8000      # https://<기기이름>.<tailnet>.ts.net 으로 인터넷 공개
+```
+
+JetPack 버전 확인, GPU 확인, 백업 등 자세한 순서는 [deploy/docker/README.md](deploy/docker/README.md).
+네이버 클라우드 콘솔의 Web 서비스 URL에 접속 주소를 등록해야 지도가 표시된다.
 
 ### 테스트
 ```bash
@@ -248,10 +263,13 @@ python -m unittest
 .
 ├── leaf_bev/      # YOLO 세그멘테이션 모델과 기본 코드 (weights/best.pt)
 ├── drain/         # 후처리: 개구율 · 정면화 · 신뢰도 · 등급 · 위치 묶기
-├── server/        # FastAPI 서버 (업로드 → 분석 → 저장), storage/는 깃 제외
+├── server/        # FastAPI 서버 (업로드 → 분석 → 저장), 보안 제한, storage/는 깃 제외
 ├── web/           # 메인 화면 (지도 + 사진 등록 팝업)
-├── tests/         # 후처리 · 위치 단위 테스트
-├── docs/          # 구현 정리 문서
+├── deploy/
+│   ├── local/     # 프로그램으로 실행 (run.ps1, run.sh)
+│   └── docker/    # Jetson용 Dockerfile, docker-compose.yml
+├── tests/         # 후처리 · 위치 · 보안 단위 테스트
+├── docs/          # 구현 정리, 발표 자료
 ├── requirements.txt
 └── .env.example
 ```

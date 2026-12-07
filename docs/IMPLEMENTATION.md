@@ -30,8 +30,9 @@ leaf_bev(YOLO 모델) 위에 만든 후처리(`drain/`), 웹 서버(`server/`), 
 | `server/` | 웹 서버 (업로드 → 분석 → 저장) |
 | `web/app/` | 메인 화면 (지도 + 사진 등록 팝업) |
 | `web/common/style.css` | 디자인 (파스텔 + 다크모드) |
-| `tests/` | 자동 테스트 38개 |
+| `tests/` | 자동 테스트 46개 |
 | `docs/IMPLEMENTATION.md` | 이 문서 |
+| `deploy/local/`, `deploy/docker/` | 실행 방법 (프로그램 / Docker·Jetson) |
 | `.env` | 네이버 지도 Client ID (깃 제외) — 형식은 `.env.example` |
 | `.gitignore`, `requirements.txt` | 깃 제외 목록, 설치 패키지 목록 |
 
@@ -63,6 +64,10 @@ leaf_bev(YOLO 모델) 위에 만든 후처리(`drain/`), 웹 서버(`server/`), 
 - 네이버 키는 `.env`에서 읽어 페이지에 넣음 (코드·깃에 없음)
 - 페이지·스크립트는 캐시 금지 헤더 (`Cache-Control: no-cache`)
 - 저장 위치 `server/storage/`는 깃 제외 (`DRAIN_STORAGE_DIR`로 변경 가능)
+- 업로드 횟수 제한: IP당 분당 5회 · 하루 100회, 전체 하루 1000회 (`server/security.py`, `.env`로 조정)
+- YOLO 추론은 한 번에 하나 (60초 넘게 밀리면 503 "잠시 뒤 다시")
+- 25MB를 넘는 요청은 본문을 받기 전에 413으로 거절
+- 자동 API 문서(`/docs`, `/redoc`, `/openapi.json`) 끔, 보안 헤더(nosniff, 프레임 금지, 카메라·위치 권한은 같은 사이트만)
 
 ### web/app/ (메인 화면)
 
@@ -77,14 +82,9 @@ leaf_bev(YOLO 모델) 위에 만든 후처리(`drain/`), 웹 서버(`server/`), 
 
 ## 3. 실행
 
-```powershell
-# 저장소 루트에서
-uvicorn server.main:app --host 127.0.0.1 --port 8000
-# 폰에서 쓰려면 (카메라·GPS는 HTTPS 필요)
-tailscale serve --bg 8000
-# 테스트
-python -m unittest
-```
+- 프로그램으로 실행: `deploy/local/README.md` (`run.ps1` / `run.sh`)
+- Docker(Jetson, 24시간 공개): `deploy/docker/README.md`
+- 테스트: `python -m unittest`
 
 - PC: `http://127.0.0.1:8000/`
 - 폰: `https://<컴퓨터이름>.<tailnet>.ts.net/`
@@ -229,6 +229,7 @@ GPS 정확도 > 30m 이면 그룹에 넣지 않고 저장만 (지도 표시 보�
 | 묶기 반경 / 표시 보류 | 8m / 30m | `drain/config.py` |
 | GPS 측정 수 / 튄 값 배수 | 3~5개 / 2배 | `web/app/app.js` 상단 |
 | 업로드 제한 | 25MB / 6천만 화소 | `server/main.py` 상단 |
+| 업로드 횟수 | 분당 5 / 하루 100 / 전체 1000 | `.env` |
 
 ---
 
