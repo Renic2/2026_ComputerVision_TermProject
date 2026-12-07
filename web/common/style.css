@@ -176,6 +176,12 @@ input[type=file] { display: none; }
 .iw-main { font-size: 18px; font-weight: 800; margin-top: 6px; }
 .iw-sub { color: var(--muted); }
 .iw img { width: 100%; border-radius: 10px; display: block; margin-top: 8px; }
+.iw-photo { position: relative; }
+.iw-switch { position: absolute; top: 14px; right: 6px; border: 0; border-radius: 999px; padding: 4px 10px;
+             font: inherit; font-size: 12px; font-weight: 700; color: #fff; background: rgba(40, 36, 60, 0.72);
+             cursor: pointer; }
+.iw-switch:hover { background: rgba(40, 36, 60, 0.88); }
+.iw-note { color: var(--muted); font-size: 12px; margin-top: 4px; }
 
 /* 페이지 안 카메라 */
 .camera { position: fixed; inset: 0; background: #000; z-index: 1100; display: flex; flex-direction: column; }

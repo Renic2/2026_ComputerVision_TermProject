@@ -5,7 +5,7 @@
     tailscale serve --bg 8000        # → https://<컴퓨터이름>.<tailnet>.ts.net  (폰 위치 API는 HTTPS 필수)
 
 페이지:  /  지도 + 사진 등록 팝업(업로드·촬영)
-API:     POST /upload,  GET /results,  GET /thumb/{id}
+API:     POST /upload,  GET /results,  GET /thumb/{id}  (자른 사진),  GET /thumb/{id}/seg · /thumb/{id}/bev
 """
 import html
 import io
@@ -21,7 +21,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
 
-from drain import geo
+from drain import geo, views
 from drain.detect import LEAF_BEV_DIR, YoloSegDetector
 from drain.postprocess import postprocess
 
@@ -36,8 +36,6 @@ WEIGHTS = Path(os.environ.get("DRAIN_WEIGHTS", LEAF_BEV_DIR / "weights" / "best.
 # 업로드 제한 (악의적이거나 실수로 큰 파일에 메모리가 터지지 않게)
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 MAX_PIXELS = 60_000_000
-THUMB_LONG_SIDE = 640
-THUMB_PAD = 0.25          # 크롭 여백 (배수구 bbox 대비)
 
 
 def load_env(path: Path) -> dict:
@@ -121,22 +119,6 @@ def decode_image(data: bytes) -> np.ndarray:
     return img
 
 
-def make_thumb(img: np.ndarray, mask: np.ndarray) -> bytes | None:
-    """배수구 주변만 잘라 JPEG로 (EXIF 없음). 원본 대신 이것만 저장한다."""
-    ys, xs = np.nonzero(mask)
-    if len(xs) == 0:
-        return None
-    x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max()
-    px, py = int((x1 - x0) * THUMB_PAD), int((y1 - y0) * THUMB_PAD)
-    h, w = img.shape[:2]
-    crop = img[max(0, y0 - py):min(h, y1 + py + 1), max(0, x0 - px):min(w, x1 + px + 1)]
-    s = min(1.0, THUMB_LONG_SIDE / max(crop.shape[:2]))
-    if s < 1:
-        crop = cv2.resize(crop, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
-    ok, buf = cv2.imencode(".jpg", crop, [cv2.IMWRITE_JPEG_QUALITY, 85])
-    return buf.tobytes() if ok else None
-
-
 def _opt_float(v: str | None, name: str, lo: float, hi: float) -> float | None:
     if v is None or str(v).strip() == "":
         return None
@@ -191,10 +173,18 @@ def upload(request: Request, image: UploadFile = File(...), lat: str | None = Fo
     try:
         det = get_detector()(img)
         results = postprocess(det)
+        leaf_present = det.leaf_mask is not None and bool(det.leaf_mask.any())
+        obs = geo.judge_observation(results, leaf_present, store.has_group_near(lat_f, lon_f))
+        images = {}
+        if obs is not None and obs["detected"]:
+            i = obs["drain_id"]          # drain_id = det.drains 순번
+            try:
+                images = views.make_views(img, det.drains[i], det.drain_confs[i], det.leaf_mask)
+            except Exception as e:       # 그림 실패가 등록 실패가 되지 않게
+                print(f"[views] 이미지 생성 실패: {e!r}")
+                images = {}
     finally:
         _infer_slot.release()
-    leaf_present = det.leaf_mask is not None and bool(det.leaf_mask.any())
-    obs = geo.judge_observation(results, leaf_present, store.has_group_near(lat_f, lon_f))
 
     drains = [dict(drain_id=r.drain_id, open_ratio=_r(r.open_ratio), open_ratio_rectified=_r(r.open_ratio_rectified),
                    confidence=_r(r.confidence), grade=r.grade, truncated=r.truncated) for r in results]
@@ -203,13 +193,9 @@ def upload(request: Request, image: UploadFile = File(...), lat: str | None = Fo
         return dict(saved=False, message="배수구를 찾지 못했고, 근처에 등록된 배수구도 없어 기록하지 않았어요.",
                     gps=gps, drains=drains)
 
-    thumb = None
-    if obs["detected"]:
-        chosen = next(r for r in results if r.drain_id == obs["drain_id"])
-        thumb = make_thumb(img, chosen.mask)
     saved, group = store.add_observation(
         dict(obs, lat=lat_f, lon=lon_f, accuracy_m=acc_f, gps_source=source, mode=mode[:10], taken_at=taken),
-        thumb)
+        images)
     msg = "저장했어요." if group else "GPS 정확도가 낮아(±30m 초과) 저장만 하고 지도에는 표시하지 않아요."
     return dict(saved=True, held=saved["held"], message=msg, observation_id=saved["id"],
                 observation=dict(grade=obs["grade"], open_ratio=_r(obs["open_ratio"]),
@@ -225,9 +211,20 @@ def results():
 
 @app.get("/thumb/{gid}")
 def thumb(gid: int):
-    p = store.thumb_path(gid)
+    return _thumb(gid, "photo")
+
+
+@app.get("/thumb/{gid}/{kind}")
+def thumb_view(gid: int, kind: str):
+    if kind not in ("seg", "bev"):
+        raise HTTPException(404, "없는 이미지 종류")
+    return _thumb(gid, kind)
+
+
+def _thumb(gid: int, kind: str):
+    p = store.thumb_path(gid, kind)
     if p is None:
-        raise HTTPException(404, "썸네일 없음")
+        raise HTTPException(404, "이미지 없음")
     return FileResponse(p, media_type="image/jpeg")
 
 

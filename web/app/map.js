@@ -36,8 +36,38 @@
     add(box, "div", { className: "iw-sub",
       textContent: `신뢰도 ${g.confidence === null ? "-" : g.confidence.toFixed(2)} · 관측 ${g.n_obs}회` });
     add(box, "div", { className: "iw-sub", textContent: g.updated_at.slice(0, 16).replace("T", " ") });
-    if (g.thumb) add(box, "img", { src: g.thumb, alt: "빗물받이" });
+    addViews(box, g);
     return box;
+  }
+
+  // 사진 우측 위 버튼: 사진 → YOLO-Seg → 위에서 본 격자 → 사진 …
+  const VIEW_INFO = {
+    photo: { name: "사진", alt: "빗물받이 사진", note: "" },
+    seg:   { name: "YOLO-Seg", alt: "YOLO-Seg 결과", note: "파랑 = 배수구, 주황 = 낙엽" },
+    bev:   { name: "격자", alt: "위에서 본 격자", note: "위에서 본 격자 · 빨간 칸 = 청소 필요" },
+  };
+  function addViews(box, g) {
+    const views = g.views || (g.thumb ? { photo: g.thumb } : {});
+    const kinds = Object.keys(VIEW_INFO).filter((k) => views[k]);
+    if (!kinds.length) return;
+    const v = encodeURIComponent(g.updated_at);           // 새 관측으로 이미지가 바뀌면 새로 받기
+    const wrap = add(box, "div", { className: "iw-photo" });
+    const img = add(wrap, "img", { src: `${views[kinds[0]]}?v=${v}`, alt: VIEW_INFO[kinds[0]].alt });
+    const note = add(box, "div", { className: "iw-note", hidden: true });
+    if (kinds.length < 2) return;
+    let i = 0;
+    const next = () => VIEW_INFO[kinds[(i + 1) % kinds.length]].name;
+    const btn = add(wrap, "button", { type: "button", className: "iw-switch", textContent: `${next()} ▸` });
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();                                 // 지도 클릭으로 정보창이 닫히지 않게
+      i = (i + 1) % kinds.length;
+      const k = kinds[i];
+      img.src = `${views[k]}?v=${v}`;
+      img.alt = VIEW_INFO[k].alt;
+      note.textContent = VIEW_INFO[k].note;
+      note.hidden = !VIEW_INFO[k].note;
+      btn.textContent = `${next()} ▸`;
+    });
   }
 
   function ensureMap(groups) {

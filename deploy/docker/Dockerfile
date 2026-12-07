@@ -19,6 +19,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # 웹 서버 패키지만 추가 (torch · opencv · ultralytics는 베이스 이미지 것을 그대로 쓴다)
 RUN pip install --no-cache-dir "fastapi>=0.110" "uvicorn>=0.29" "python-multipart>=0.0.9"
 
+# 한글 폰트 (leaf_bev visualize.py 격자 이미지 제목용. 없으면 영어로 나온다)
+RUN apt-get update && apt-get install -y --no-install-recommends fonts-nanum \
+ && rm -rf /var/lib/apt/lists/*
+
 # 관리자(root)가 아닌 전용 사용자로 실행. GPU 장치 접근을 위해 video 그룹에 넣는다.
 RUN useradd --create-home --uid 10001 --groups video app \
  && mkdir -p /data \
