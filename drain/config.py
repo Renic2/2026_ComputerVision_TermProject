@@ -20,5 +20,6 @@ ACCURACY_HOLD_M = 30.0    # GPS 정확도가 이보다 나쁘면 저장만 하�
 
 # 등급 (SPEC 4-5)
 CONF_UNCERTAIN = 0.5   # confidence < 이 값 → "Uncertain"
+# 2026-12-08 결정: leaf_bev 판정(70% / 40%)과 같게 맞춤 (이전 0.7 / 0.3)
 GRADE_OPEN = 0.7       # 개구율 >= 0.7 → "Open"
-GRADE_CLOSED = 0.3     # 개구율 < 0.3 → "Closed", 그 사이는 "Semi-Closed"
+GRADE_CLOSED = 0.4     # 개구율 < 0.4 → "Closed", 그 사이(0.4 ~ 0.7)는 "Semi-Closed"
